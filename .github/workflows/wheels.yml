@@ -1,6 +1,10 @@
 # Builds the wheels on every platform, installs each one on a clean machine, runs the CKKS tests and ckksml end to
 # end, and on a version tag publishes them (GitHub release; PyPI when the repository variable PUBLISH_TO_PYPI is
 # "true"). Nothing is published unless every build and every test passes.
+#
+# The macOS jobs run when the repository variable MACOS_RUNNERS is "true": GitHub has not yet given this account
+# macOS runners, and a job waiting for one would hold the whole workflow. A release without macOS wheels is made
+# only while the variable is not set.
 name: wheels
 
 on:
@@ -28,9 +32,26 @@ jobs:
         include:
           - { name: linux-x86_64, os: ubuntu-24.04 }
           - { name: linux-aarch64, os: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pypa/cibuildwheel@v4.4.0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-${{ matrix.name }}
+          path: wheelhouse/*.whl
+
+  build-macos:
+    name: build (${{ matrix.name }})
+    if: vars.MACOS_RUNNERS == 'true'
+    runs-on: macos-15
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
           # both macOS wheels are built on Apple silicon; cibuildwheel tests the Intel ones under Rosetta 2
-          - { name: macos-arm64, os: macos-15, arch: arm64 }
-          - { name: macos-x86_64, os: macos-15, arch: x86_64 }
+          - { name: macos-arm64, arch: arm64 }
+          - { name: macos-x86_64, arch: x86_64 }
     steps:
       - uses: actions/checkout@v7
       - uses: pypa/cibuildwheel@v4.4.0
@@ -41,6 +62,62 @@ jobs:
         with:
           name: wheels-${{ matrix.name }}
           path: wheelhouse/*.whl
+
+  build-windows:
+    # OpenFHE does not build with MSVC, the compiler of the official Windows Python, but GCC's UCRT toolchain
+    # (MinGW-w64) links to the same C runtime, and an extension module only talks to Python through its C API.
+    # delvewheel copies the GCC and OpenFHE DLLs into each wheel.
+    name: build (windows-amd64)
+    runs-on: windows-2025
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-libgomp
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+      - name: Build OpenFHE with MinGW-w64
+        shell: msys2 {0}
+        env:
+          OPENFHE_PREFIX: C:/openfhe
+          CMAKE_GENERATOR: Ninja
+        run: bash ci/build_openfhe.sh
+      - uses: actions/setup-python@v7
+        with:
+          python-version: |
+            3.12
+            3.13
+            3.14
+      - name: Build and repair the wheels
+        shell: pwsh
+        env:
+          CMAKE_GENERATOR: Ninja
+          CMAKE_PREFIX_PATH: C:/openfhe
+        run: |
+          $ucrt = "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
+          $env:PATH = "$ucrt;$env:PATH"
+          $env:CC = "$ucrt\gcc.exe"
+          $env:CXX = "$ucrt\g++.exe"
+          foreach ($v in "3.12", "3.13", "3.14") {
+            py -$v -m pip install --quiet build delvewheel
+            if (Test-Path dist-raw) { Remove-Item -Recurse -Force dist-raw }
+            py -$v -m build --wheel --outdir dist-raw
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            py -$v -m delvewheel repair --add-path "C:\openfhe\bin;$ucrt" -w dist (Get-ChildItem dist-raw\*.whl)
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          Get-ChildItem dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-windows-amd64
+          path: dist/*.whl
 
   clean-linux:
     name: clean install (${{ matrix.image }}, ${{ matrix.arch }})
@@ -80,9 +157,47 @@ jobs:
             echo "ckksml does not support $(python -V) yet"
           fi
 
+  clean-windows:
+    name: clean install (windows, Python ${{ matrix.python }})
+    needs: build-windows
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheels-windows-amd64
+          path: dist
+      - name: Install the wheel
+        # a runner without MSYS2: the wheel must carry every DLL it needs
+        run: |
+          python -m pip install numpy pytest
+          python -m pip install --no-index --find-links dist ckksml-openfhe
+      - name: CKKS tests
+        # run outside the checkout, so that the installed package is the one imported
+        run: cp -r tests versions.env "$RUNNER_TEMP" && cd "$RUNNER_TEMP" && python -m pytest -q tests
+      - name: ckksml end to end
+        run: |
+          if python -c 'import sys; sys.exit(sys.version_info >= (3, 14))'; then
+            python -m pip install scikit-learn sklearn-compat
+            python -m pip install --pre --no-deps ckksml
+            cp ci/check_ckksml.py "$RUNNER_TEMP" && cd "$RUNNER_TEMP" && python check_ckksml.py
+          else
+            echo "ckksml does not support $(python -V) yet"
+          fi
+
   clean-macos:
     name: clean install (${{ matrix.wheels }})
-    needs: build
+    needs: build-macos
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -115,8 +230,13 @@ jobs:
           python ci/check_ckksml.py
 
   github-release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [clean-linux, clean-macos]
+    # every platform built and tested; macOS may be missing only while MACOS_RUNNERS is not set
+    if: >-
+      !cancelled() && startsWith(github.ref, 'refs/tags/v')
+      && needs.clean-linux.result == 'success' && needs.clean-windows.result == 'success'
+      && (needs.clean-macos.result == 'success'
+          || (needs.clean-macos.result == 'skipped' && vars.MACOS_RUNNERS != 'true'))
+    needs: [clean-linux, clean-windows, clean-macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -142,7 +262,9 @@ jobs:
             --title "ckksml-openfhe ${GITHUB_REF_NAME#v}" --notes-file notes.md
 
   pypi:
-    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_TO_PYPI == 'true'
+    if: >-
+      !cancelled() && startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_TO_PYPI == 'true'
+      && needs.github-release.result == 'success'
     needs: github-release
     runs-on: ubuntu-24.04
     environment: pypi

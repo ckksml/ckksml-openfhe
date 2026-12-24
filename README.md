@@ -10,10 +10,12 @@ compiles the same upstream sources into standard wheels for more systems:
 |---|---|
 | Linux x86-64, glibc 2.28 or later (Ubuntu 20.04+, Debian 11+, RHEL 8+) | 3.12, 3.13, 3.14 |
 | Linux ARM64, glibc 2.28 or later | 3.12, 3.13, 3.14 |
-| macOS 11 or later, Apple silicon and Intel | 3.12, 3.13, 3.14 |
+| Windows 10 or later, x86-64 | 3.12, 3.13, 3.14 |
+| macOS 11 or later, Apple silicon and Intel | 3.12, 3.13, 3.14 (once GitHub gives this repository macOS runners) |
 
-Windows is not supported natively, because OpenFHE does not build with the compiler of the official Windows Python.
-Use WSL 2 with any Linux distribution above.
+OpenFHE does not build with MSVC, the compiler of the official Windows Python, so the Windows wheels are compiled
+with GCC's UCRT toolchain (MinGW-w64), which links to the same C runtime; the wheels carry the GCC runtime DLLs and
+need nothing else installed.
 
 This is not an official OpenFHE project. The code is OpenFHE's, unchanged; only the packaging is ours.
 
@@ -52,12 +54,14 @@ The package version is the openfhe-python release it contains: `ckksml-openfhe 1
 2. [CMakeLists.txt](CMakeLists.txt) compiles the openfhe-python sources against it, once per Python version.
    On macOS, the OpenMP runtime (libomp) is compiled first from the LLVM release in versions.env, for the
    target architecture and macOS 11; both macOS wheels are built on Apple silicon.
-3. auditwheel (Linux) and delocate (macOS) copy the OpenFHE and OpenMP libraries into each wheel.
-4. Each wheel is installed on a clean machine (Debian containers on Linux, a fresh runner on macOS, with an Intel
-   Python under Rosetta 2 for the Intel wheels), where the
+3. auditwheel (Linux), delvewheel (Windows) and delocate (macOS) copy the OpenFHE, OpenMP and compiler runtime
+   libraries into each wheel. On Windows, OpenFHE and the extension are compiled with MinGW-w64 in MSYS2.
+4. Each wheel is installed on a clean machine (Debian containers on Linux, a fresh runner without MSYS2 on
+   Windows, a fresh runner on macOS with an Intel Python under Rosetta 2 for the Intel wheels), where the
    [CKKS tests](tests) and an end-to-end run of ckksml with encrypted predictions must pass.
 
-A version tag publishes the wheels only if every build and every test passed.
+A version tag publishes the wheels only if every build and every test passed. The macOS jobs run when the
+repository variable `MACOS_RUNNERS` is `true`; until then a release has no macOS wheels.
 [.github/workflows/upstream.yml](.github/workflows/upstream.yml) checks for new OpenFHE releases every week and
 opens a pull request that builds and tests them.
 
@@ -75,6 +79,7 @@ pytest tests
 ## License
 
 The packaging in this repository is under the [BSD 2-Clause License](LICENSE). The wheels contain OpenFHE and
-openfhe-python (BSD 2-Clause), cereal (BSD 3-Clause) and the OpenMP runtime: libgomp on Linux (GPL 3 with the GCC
-Runtime Library Exception) and LLVM libomp on macOS (Apache 2.0 with LLVM exceptions). Their license texts are in
-[licenses](licenses) and inside each wheel.
+openfhe-python (BSD 2-Clause), cereal (BSD 3-Clause), the OpenMP runtime (libgomp on Linux and Windows, under the
+GPL 3 with the GCC Runtime Library Exception, and LLVM libomp on macOS, under Apache 2.0 with LLVM exceptions) and,
+on Windows, the GCC runtime (libgcc, libstdc++, under the same exception) and winpthreads (MIT). Their license texts
+are in [licenses](licenses) and inside each wheel.
