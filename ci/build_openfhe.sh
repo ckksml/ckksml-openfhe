@@ -53,7 +53,12 @@ cmake -S "$src/openfhe-development" -B "$src/openfhe-build" "${extra[@]}" \
   -DBUILD_SHARED=ON -DBUILD_STATIC=OFF \
   -DBUILD_UNITTESTS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_BENCHMARKS=OFF -DBUILD_EXTRAS=OFF \
   -DWITH_OPENMP=ON -DWITH_NATIVEOPT=OFF \
-  -DGIT_SUBMOD_AUTO=OFF
+  -DGIT_SUBMOD_AUTO=OFF || {
+  # the try_compile details of a failed configuration, for the CI log
+  log="$src/openfhe-build/CMakeFiles/CMakeConfigureLog.yaml"
+  [ -f "$log" ] && grep -n -B3 -A40 -i "openmp" "$log" | tail -200
+  exit 1
+}
 cmake --build "$src/openfhe-build" --parallel "$jobs"
 cmake --install "$src/openfhe-build"
 echo "OpenFHE $OPENFHE_DEVELOPMENT_TAG installed in $prefix"
