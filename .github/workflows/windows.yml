@@ -28,6 +28,13 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
+      - name: Find the GCC OpenMP runtime
+        shell: msys2 {0}
+        run: |
+          pacman -Fy >/dev/null
+          pacman -F libgomp.dll.a libgomp-1.dll omp.h || true
+          pacman -Ss openmp gomp || true
+          find /ucrt64 -iname "*gomp*" | head -20
       - name: Build OpenFHE with MinGW-w64
         shell: msys2 {0}
         env:
