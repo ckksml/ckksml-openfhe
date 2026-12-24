@@ -1,0 +1,279 @@
+# Builds the wheels on every platform, installs each one on a clean machine, runs the CKKS tests and ckksml end to
+# end, and on a version tag publishes them (GitHub release; PyPI when the repository variable PUBLISH_TO_PYPI is
+# "true"). Nothing is published unless every build and every test passes.
+#
+# The macOS jobs run when the repository variable MACOS_RUNNERS is "true": GitHub has not yet given this account
+# macOS runners, and a job waiting for one would hold the whole workflow. A release without macOS wheels is made
+# only while the variable is not set.
+name: wheels
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wheels-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    name: build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04 }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pypa/cibuildwheel@v4.4.0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-${{ matrix.name }}
+          path: wheelhouse/*.whl
+
+  build-macos:
+    name: build (${{ matrix.name }})
+    if: vars.MACOS_RUNNERS == 'true'
+    runs-on: macos-15
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # both macOS wheels are built on Apple silicon; cibuildwheel tests the Intel ones under Rosetta 2
+          - { name: macos-arm64, arch: arm64 }
+          - { name: macos-x86_64, arch: x86_64 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pypa/cibuildwheel@v4.4.0
+        env:
+          CIBW_ARCHS_MACOS: ${{ matrix.arch }}
+          OPENFHE_ARCH: ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-${{ matrix.name }}
+          path: wheelhouse/*.whl
+
+  build-windows:
+    # OpenFHE does not build with MSVC, the compiler of the official Windows Python, but GCC's UCRT toolchain
+    # (MinGW-w64) links to the same C runtime, and an extension module only talks to Python through its C API.
+    # delvewheel copies the GCC and OpenFHE DLLs into each wheel.
+    name: build (windows-amd64)
+    runs-on: windows-2025
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-libgomp
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+      - name: Build OpenFHE with MinGW-w64
+        shell: msys2 {0}
+        env:
+          OPENFHE_PREFIX: C:/openfhe
+          CMAKE_GENERATOR: Ninja
+        run: bash ci/build_openfhe.sh
+      - uses: actions/setup-python@v7
+        with:
+          python-version: |
+            3.12
+            3.13
+            3.14
+      - name: Build and repair the wheels
+        shell: pwsh
+        env:
+          CMAKE_GENERATOR: Ninja
+          CMAKE_PREFIX_PATH: C:/openfhe
+        run: |
+          $ucrt = "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
+          $env:PATH = "$ucrt;$env:PATH"
+          $env:CC = "$ucrt\gcc.exe"
+          $env:CXX = "$ucrt\g++.exe"
+          foreach ($v in "3.12", "3.13", "3.14") {
+            py -$v -m pip install --quiet build delvewheel
+            if (Test-Path dist-raw) { Remove-Item -Recurse -Force dist-raw }
+            py -$v -m build --wheel --outdir dist-raw
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            py -$v -m delvewheel repair --add-path "C:\openfhe\bin;$ucrt" -w dist (Get-ChildItem dist-raw\*.whl)
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          Get-ChildItem dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-windows-amd64
+          path: dist/*.whl
+
+  clean-linux:
+    name: clean install (${{ matrix.image }}, ${{ matrix.arch }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, os: ubuntu-24.04, image: "python:3.12-slim-bullseye" }
+          - { arch: x86_64, os: ubuntu-24.04, image: "python:3.13-slim-bookworm" }
+          - { arch: x86_64, os: ubuntu-24.04, image: "python:3.14-slim-trixie" }
+          - { arch: aarch64, os: ubuntu-24.04-arm, image: "python:3.13-slim-bookworm" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheels-linux-${{ matrix.arch }}
+          path: dist
+      - name: Install the wheel
+        # the wheel from this run only, never one from PyPI
+        run: |
+          python -m pip install numpy pytest
+          python -m pip install --no-index --find-links dist ckksml-openfhe
+      - name: CKKS tests
+        run: python -m pytest -q tests
+      - name: ckksml end to end
+        # ckksml supports Python 3.12 and 3.13; installed without its dependencies so that the official openfhe
+        # package is not pulled in
+        run: |
+          if python -c 'import sys; sys.exit(sys.version_info >= (3, 14))'; then
+            python -m pip install scikit-learn sklearn-compat
+            python -m pip install --pre --no-deps ckksml
+            python ci/check_ckksml.py
+          else
+            echo "ckksml does not support $(python -V) yet"
+          fi
+
+  clean-windows:
+    name: clean install (windows, Python ${{ matrix.python }})
+    needs: build-windows
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheels-windows-amd64
+          path: dist
+      - name: Install the wheel
+        # a runner without MSYS2: the wheel must carry every DLL it needs
+        run: |
+          python -m pip install numpy pytest
+          python -m pip install --no-index --find-links dist ckksml-openfhe
+      - name: CKKS tests
+        # run outside the checkout, so that the installed package is the one imported
+        run: cp -r tests versions.env "$RUNNER_TEMP" && cd "$RUNNER_TEMP" && python -m pytest -q tests
+      - name: ckksml end to end
+        run: |
+          if python -c 'import sys; sys.exit(sys.version_info >= (3, 14))'; then
+            python -m pip install scikit-learn sklearn-compat
+            python -m pip install --pre --no-deps ckksml
+            cp ci/check_ckksml.py "$RUNNER_TEMP" && cd "$RUNNER_TEMP" && python check_ckksml.py
+          else
+            echo "ckksml does not support $(python -V) yet"
+          fi
+
+  clean-macos:
+    name: clean install (${{ matrix.wheels }})
+    needs: build-macos
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, wheels: macos-arm64, python-arch: arm64 }
+          # an Intel Python under Rosetta 2
+          - { os: macos-15, wheels: macos-x86_64, python-arch: x64 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          architecture: ${{ matrix.python-arch }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheels-${{ matrix.wheels }}
+          path: dist
+      - name: Install the wheel
+        # the wheel from this run only, never one from PyPI
+        run: |
+          python -m pip install numpy pytest
+          python -m pip install --no-index --find-links dist ckksml-openfhe
+      - name: CKKS tests
+        run: python -m pytest -q tests
+      - name: ckksml end to end
+        run: |
+          python -m pip install scikit-learn sklearn-compat
+          python -m pip install --pre --no-deps ckksml
+          python ci/check_ckksml.py
+
+  github-release:
+    # every platform built and tested; macOS may be missing only while MACOS_RUNNERS is not set
+    if: >-
+      !cancelled() && startsWith(github.ref, 'refs/tags/v')
+      && needs.clean-linux.result == 'success' && needs.clean-windows.result == 'success'
+      && (needs.clean-macos.result == 'success'
+          || (needs.clean-macos.result == 'skipped' && vars.MACOS_RUNNERS != 'true'))
+    needs: [clean-linux, clean-windows, clean-macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      - name: The tag matches the package version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "^version = \"${version}\"$" pyproject.toml
+          if ls dist | grep -v "^ckksml_openfhe-${version}-"; then echo "wheels of another version"; exit 1; fi
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source versions.env
+          printf 'OpenFHE %s and openfhe-python %s.\n' "$OPENFHE_DEVELOPMENT_TAG" "$OPENFHE_PYTHON_TAG" > notes.md
+          gh release create "${GITHUB_REF_NAME}" dist/*.whl --repo "${GITHUB_REPOSITORY}" \
+            --title "ckksml-openfhe ${GITHUB_REF_NAME#v}" --notes-file notes.md
+
+  pypi:
+    if: >-
+      !cancelled() && startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_TO_PYPI == 'true'
+      && needs.github-release.result == 'success'
+    needs: github-release
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
