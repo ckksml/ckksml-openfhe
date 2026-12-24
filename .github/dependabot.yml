@@ -1,0 +1,8 @@
+# Weekly update pull requests for the GitHub Actions used by the workflows. OpenFHE releases are followed by
+# .github/workflows/upstream.yml.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
