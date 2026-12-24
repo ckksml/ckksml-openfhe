@@ -10,8 +10,7 @@ compiles the same upstream sources into standard wheels for more systems:
 |---|---|
 | Linux x86-64, glibc 2.28 or later (Ubuntu 20.04+, Debian 11+, RHEL 8+) | 3.12, 3.13, 3.14 |
 | Linux ARM64, glibc 2.28 or later | 3.12, 3.13, 3.14 |
-| macOS 14 or later, Apple silicon | 3.12, 3.13, 3.14 |
-| macOS 15 or later, Intel | 3.12, 3.13, 3.14 |
+| macOS 11 or later, Apple silicon and Intel | 3.12, 3.13, 3.14 |
 
 Windows is not supported natively, because OpenFHE does not build with the compiler of the official Windows Python.
 Use WSL 2 with any Linux distribution above.
@@ -51,8 +50,11 @@ The package version is the openfhe-python release it contains: `ckksml-openfhe 1
    libraries, OpenMP on, and no machine-specific instructions (`WITH_NATIVEOPT=OFF`), so that the wheels run on
    any processor of their architecture.
 2. [CMakeLists.txt](CMakeLists.txt) compiles the openfhe-python sources against it, once per Python version.
+   On macOS, the OpenMP runtime (libomp) is compiled first from the LLVM release in versions.env, for the
+   target architecture and macOS 11; both macOS wheels are built on Apple silicon.
 3. auditwheel (Linux) and delocate (macOS) copy the OpenFHE and OpenMP libraries into each wheel.
-4. Each wheel is installed on a clean machine (Debian containers on Linux, a fresh runner on macOS), where the
+4. Each wheel is installed on a clean machine (Debian containers on Linux, a fresh runner on macOS, with an Intel
+   Python under Rosetta 2 for the Intel wheels), where the
    [CKKS tests](tests) and an end-to-end run of ckksml with encrypted predictions must pass.
 
 A version tag publishes the wheels only if every build and every test passed.
@@ -61,7 +63,7 @@ opens a pull request that builds and tests them.
 
 ## Building locally
 
-On Linux or macOS, with CMake 3.16+, a C++17 compiler and OpenMP (`brew install libomp` on macOS):
+On Linux or macOS, with CMake 3.20+ and a C++17 compiler (on macOS the script also builds libomp):
 
 ```bash
 export OPENFHE_PREFIX="$HOME/openfhe" CMAKE_PREFIX_PATH="$HOME/openfhe"

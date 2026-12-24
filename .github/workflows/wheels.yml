@@ -28,14 +28,15 @@ jobs:
         include:
           - { name: linux-x86_64, os: ubuntu-24.04 }
           - { name: linux-aarch64, os: ubuntu-24.04-arm }
-          # the deployment target is the runner's macOS version, the oldest that Homebrew's libomp supports there
-          - { name: macos-arm64, os: macos-14, macos-target: "14.0" }
-          - { name: macos-x86_64, os: macos-15-intel, macos-target: "15.0" }
+          # both macOS wheels are built on Apple silicon; cibuildwheel tests the Intel ones under Rosetta 2
+          - { name: macos-arm64, os: macos-15, arch: arm64 }
+          - { name: macos-x86_64, os: macos-15, arch: x86_64 }
     steps:
       - uses: actions/checkout@v7
       - uses: pypa/cibuildwheel@v4.4.0
         env:
-          MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macos-target }}
+          CIBW_ARCHS_MACOS: ${{ matrix.arch }}
+          OPENFHE_ARCH: ${{ matrix.arch }}
       - uses: actions/upload-artifact@v7
         with:
           name: wheels-${{ matrix.name }}
@@ -80,20 +81,22 @@ jobs:
           fi
 
   clean-macos:
-    name: clean install (${{ matrix.os }})
+    name: clean install (${{ matrix.wheels }})
     needs: build
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, wheels: macos-arm64 }
-          - { os: macos-15-intel, wheels: macos-x86_64 }
+          - { os: macos-15, wheels: macos-arm64, python-arch: arm64 }
+          # an Intel Python under Rosetta 2
+          - { os: macos-15, wheels: macos-x86_64, python-arch: x64 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+          architecture: ${{ matrix.python-arch }}
       - uses: actions/download-artifact@v8
         with:
           name: wheels-${{ matrix.wheels }}

@@ -16,15 +16,37 @@ git -C "$src/openfhe-development" submodule update --quiet --init --depth 1 thir
 git clone --quiet --depth 1 --branch "$OPENFHE_PYTHON_TAG" \
   https://github.com/openfheorg/openfhe-python.git "$src/openfhe-python"
 
+extra=()
 if [ "$(uname)" = "Darwin" ]; then
-  brew list libomp >/dev/null 2>&1 || brew install libomp
   jobs="$(sysctl -n hw.ncpu)"
+  arch="${OPENFHE_ARCH:-$(uname -m)}"
+  export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-11.0}"
+  # Apple's compiler has no OpenMP runtime. Homebrew's libomp only supports the macOS release it was built on, so
+  # libomp is compiled here, for the target architecture and the oldest supported macOS, from the LLVM release
+  # pinned in versions.env. A Homebrew libomp on the build machine would shadow it.
+  if [ -n "${CI:-}" ] && brew list libomp >/dev/null 2>&1; then brew uninstall --ignore-dependencies libomp; fi
+  git clone --quiet --depth 1 --filter=blob:none --sparse --branch "$LLVM_OPENMP_TAG" \
+    https://github.com/llvm/llvm-project.git "$src/llvm-project"
+  git -C "$src/llvm-project" sparse-checkout set runtimes openmp cmake llvm/cmake llvm/utils third-party
+  cmake -S "$src/llvm-project/runtimes" -B "$src/libomp-build" \
+    -DLLVM_ENABLE_RUNTIMES=openmp \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX="$prefix" \
+    -DCMAKE_OSX_ARCHITECTURES="$arch" \
+    -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" \
+    -DLIBOMP_ENABLE_SHARED=ON -DLIBOMP_INSTALL_ALIASES=OFF \
+    -DLIBOMP_OMPT_SUPPORT=OFF -DLIBOMP_OMPD_SUPPORT=OFF -DOPENMP_ENABLE_OMPT_TOOLS=OFF \
+    -DOPENMP_ENABLE_LIBOMPTARGET=OFF -DLLVM_INCLUDE_TESTS=OFF
+  cmake --build "$src/libomp-build" --parallel "$jobs"
+  cmake --install "$src/libomp-build"
+  export CFLAGS="-I$prefix/include" CXXFLAGS="-I$prefix/include" LDFLAGS="-L$prefix/lib -Wl,-rpath,$prefix/lib"
+  extra=(-DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET")
 else
   jobs="$(nproc)"
 fi
 
 # Portable build: no machine-specific instructions (WITH_NATIVEOPT=OFF), shared libraries only, OpenMP on.
-cmake -S "$src/openfhe-development" -B "$src/openfhe-build" \
+cmake -S "$src/openfhe-development" -B "$src/openfhe-build" "${extra[@]}" \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$prefix" \
   -DCMAKE_INSTALL_LIBDIR=lib \

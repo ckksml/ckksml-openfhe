@@ -55,5 +55,6 @@ environment = { OPENFHE_PREFIX = "/opt/openfhe", CMAKE_PREFIX_PATH = "/opt/openf
 repair-wheel-command = "LD_LIBRARY_PATH=/opt/openfhe/lib auditwheel repair -w {dest_dir} {wheel}"
 
 [tool.cibuildwheel.macos]
-environment = { OPENFHE_PREFIX = "$HOME/openfhe", CMAKE_PREFIX_PATH = "$HOME/openfhe" }
-repair-wheel-command = "DYLD_LIBRARY_PATH=$HOME/openfhe/lib:$(brew --prefix libomp)/lib delocate-wheel --require-archs {delocate_archs} -w {dest_dir} -v {wheel}"
+# libomp and OpenFHE are built for macOS 11 (ci/build_openfhe.sh); the extension finds omp.h and libomp in the prefix
+environment = { OPENFHE_PREFIX = "$HOME/openfhe", CMAKE_PREFIX_PATH = "$HOME/openfhe", MACOSX_DEPLOYMENT_TARGET = "11.0", CXXFLAGS = "-I$HOME/openfhe/include", LDFLAGS = "-L$HOME/openfhe/lib" }
+repair-wheel-command = "DYLD_LIBRARY_PATH=$HOME/openfhe/lib delocate-wheel --require-archs {delocate_archs} -w {dest_dir} -v {wheel}"
