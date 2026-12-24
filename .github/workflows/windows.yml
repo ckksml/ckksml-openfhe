@@ -1,6 +1,6 @@
 # Experimental: Windows wheels built with MinGW-w64. OpenFHE does not build with MSVC, the compiler of the official
 # Windows Python, but GCC's UCRT toolchain links to the same C runtime, and an extension module only talks to Python
-# through its C API. This workflow builds and tests one wheel; it is not part of the releases until it passes.
+# through its C API. The wheels are tested on a clean Windows machine, without MSYS2.
 name: windows (experimental)
 
 on:
@@ -37,8 +37,11 @@ jobs:
         run: bash ci/build_openfhe.sh
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.13"
-      - name: Build and repair the wheel
+          python-version: |
+            3.12
+            3.13
+            3.14
+      - name: Build and repair the wheels
         shell: pwsh
         env:
           CMAKE_GENERATOR: Ninja
@@ -48,28 +51,53 @@ jobs:
           $env:PATH = "$ucrt;$env:PATH"
           $env:CC = "$ucrt\gcc.exe"
           $env:CXX = "$ucrt\g++.exe"
-          python -m pip install build delvewheel
-          python -m build --wheel --outdir dist-raw
-          python -m delvewheel show --add-path "C:\openfhe\bin;$ucrt" (Get-ChildItem dist-raw\*.whl)
-          python -m delvewheel repair --add-path "C:\openfhe\bin;$ucrt" -w dist (Get-ChildItem dist-raw\*.whl)
-      - name: Install the wheel
+          foreach ($v in "3.12", "3.13", "3.14") {
+            py -$v -m pip install --quiet build delvewheel
+            if (Test-Path dist-raw) { Remove-Item -Recurse -Force dist-raw }
+            py -$v -m build --wheel --outdir dist-raw
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            py -$v -m delvewheel repair --add-path "C:\openfhe\bin;$ucrt" -w dist (Get-ChildItem dist-raw\*.whl)
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          Get-ChildItem dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-windows-amd64
+          path: dist/*.whl
+
+  clean-windows:
+    name: clean install (windows, Python ${{ matrix.python }})
+    needs: windows
+    runs-on: windows-2025
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14"]
+    defaults:
+      run:
         shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheels-windows-amd64
+          path: dist
+      - name: Install the wheel
+        # a runner without MSYS2: the wheel must carry every DLL it needs
         run: |
           python -m pip install numpy pytest
           python -m pip install --no-index --find-links dist ckksml-openfhe
       - name: CKKS tests
-        shell: bash
-        # outside the source tree, so that the installed wheel is imported
         run: cp -r tests versions.env "$RUNNER_TEMP" && cd "$RUNNER_TEMP" && python -m pytest -q tests
       - name: ckksml end to end
-        shell: bash
         run: |
-          python -m pip install scikit-learn sklearn-compat
-          python -m pip install --pre --no-deps ckksml
-          cp ci/check_ckksml.py "$RUNNER_TEMP" && cd "$RUNNER_TEMP" && python check_ckksml.py
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: wheels-windows-experimental
-          path: dist/*.whl
-          if-no-files-found: ignore
+          if python -c 'import sys; sys.exit(sys.version_info >= (3, 14))'; then
+            python -m pip install scikit-learn sklearn-compat
+            python -m pip install --pre --no-deps ckksml
+            cp ci/check_ckksml.py "$RUNNER_TEMP" && cd "$RUNNER_TEMP" && python check_ckksml.py
+          else
+            echo "ckksml does not support $(python -V) yet"
+          fi
