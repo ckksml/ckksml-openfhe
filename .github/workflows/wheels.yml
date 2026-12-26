@@ -248,6 +248,10 @@ jobs:
           python -m pip install scikit-learn
           python -m pip install --no-deps "https://github.com/ckksml/ckksml/archive/${CKKSML_REF}.zip"
           python ci/check_ckksml.py
+      - name: PyTorch in the same process
+        run: |
+          python -m pip install torch
+          python ci/check_pytorch.py
 
   accept-macos-arm64:
     # the release jobs only collect artifacts named wheels-*

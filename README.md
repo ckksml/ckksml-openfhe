@@ -62,6 +62,9 @@ cc = openfhe.GenCryptoContext(params)
 
 It has its own name so that it can be installed next to the official `openfhe` package without conflict.
 
+On macOS, OpenFHE is compiled without OpenMP and computes on one thread. PyTorch, scikit-learn and XGBoost each bring
+their own OpenMP runtime there, and one more in the same process makes PyTorch crash on Apple silicon.
+
 ## Versions
 
 The package version is the openfhe-python release it contains: `ckksml-openfhe 1.6.2.0` is openfhe-python
@@ -73,12 +76,10 @@ The package version is the openfhe-python release it contains: `ckksml-openfhe 1
 [.github/workflows/wheels.yml](.github/workflows/wheels.yml) uses [cibuildwheel](https://cibuildwheel.pypa.io):
 
 1. [ci/build_openfhe.sh](ci/build_openfhe.sh) compiles OpenFHE at the pinned release, with the few compiler fixes in
-   [patches](patches), once per platform: shared libraries, OpenMP on, and no machine-specific instructions
-   (`WITH_NATIVEOPT=OFF`), so that the wheels run on any processor of their architecture.
+   [patches](patches), once per platform: shared libraries, OpenMP on (except on macOS), and no machine-specific
+   instructions (`WITH_NATIVEOPT=OFF`), so that the wheels run on any processor of their architecture.
 2. [CMakeLists.txt](CMakeLists.txt) compiles the openfhe-python sources against it, once per Python version.
-   On macOS, the OpenMP runtime (libomp) is compiled first from the LLVM release in versions.env, for the
-   target architecture and macOS 11; both macOS wheels are built on an Intel Mac, the Apple silicon one by
-   cross-compilation.
+   Both macOS wheels are built on an Intel Mac, for macOS 11, the Apple silicon one by cross-compilation.
 3. auditwheel (Linux), delvewheel (Windows) and delocate (macOS) copy the OpenFHE, OpenMP and compiler runtime
    libraries into each wheel. On Windows, OpenFHE and the extension are compiled with MinGW-w64 in MSYS2.
 4. Each wheel is installed on a clean machine (Debian containers on Linux, a fresh runner without MSYS2 on
@@ -91,7 +92,7 @@ builds and tests them on a branch.
 
 ## Building locally
 
-On Linux or macOS, with CMake 3.20+ and a C++17 compiler (on macOS the script also builds libomp):
+On Linux or macOS, with CMake 3.20+ and a C++17 compiler:
 
 ```bash
 export OPENFHE_PREFIX="$HOME/openfhe" CMAKE_PREFIX_PATH="$HOME/openfhe"
@@ -103,7 +104,6 @@ pytest tests
 ## License
 
 The packaging in this repository is under the [BSD 2-Clause License](LICENSE). The wheels contain OpenFHE and
-openfhe-python (BSD 2-Clause), cereal and pybind11 (BSD 3-Clause), the OpenMP runtime (libgomp on Linux and Windows, under the
-GPL 3 with the GCC Runtime Library Exception, and LLVM libomp on macOS, under Apache 2.0 with LLVM exceptions) and,
-on Windows, the GCC runtime (libgcc, libstdc++, under the same exception) and winpthreads (MIT). Their license texts
+openfhe-python (BSD 2-Clause), cereal and pybind11 (BSD 3-Clause), on Linux and Windows the OpenMP runtime
+(libgomp, under the GPL 3 with the GCC Runtime Library Exception) and, on Windows, the GCC runtime (libgcc, libstdc++, under the same exception) and winpthreads (MIT). Their license texts
 are in [licenses](licenses) and inside each wheel.

@@ -8,9 +8,8 @@ version = "1.6.2.0"
 description = "The OpenFHE Python bindings as portable wheels for Linux, Windows and macOS, used by ckksml"
 readme = "README.md"
 # the bindings and OpenFHE (BSD-2-Clause), cereal and pybind11 (BSD-3-Clause), and the runtime libraries each wheel
-# carries: libgomp, libgcc and libstdc++ (GPL with the GCC exception), libomp (Apache with the LLVM exception),
-# winpthreads (MIT)
-license = "BSD-2-Clause AND BSD-3-Clause AND GPL-3.0-or-later WITH GCC-exception-3.1 AND Apache-2.0 WITH LLVM-exception AND MIT"
+# carries: libgomp, libgcc and libstdc++ (GPL with the GCC exception), winpthreads (MIT)
+license = "BSD-2-Clause AND BSD-3-Clause AND GPL-3.0-or-later WITH GCC-exception-3.1 AND MIT"
 license-files = ["LICENSE", "licenses/*"]
 authors = [{ name = "Bryan Kano Ferreira" }]
 requires-python = ">=3.12"
@@ -59,6 +58,6 @@ environment = { OPENFHE_PREFIX = "/opt/openfhe", CMAKE_PREFIX_PATH = "/opt/openf
 repair-wheel-command = "LD_LIBRARY_PATH=/opt/openfhe/lib auditwheel repair -w {dest_dir} {wheel}"
 
 [tool.cibuildwheel.macos]
-# libomp and OpenFHE are built for macOS 11 (ci/build_openfhe.sh); the extension finds omp.h and libomp in the prefix
-environment = { OPENFHE_PREFIX = "$HOME/openfhe", CMAKE_PREFIX_PATH = "$HOME/openfhe", MACOSX_DEPLOYMENT_TARGET = "11.0", CXXFLAGS = "-I$HOME/openfhe/include", LDFLAGS = "-L$HOME/openfhe/lib" }
+# OpenFHE is built for macOS 11, without OpenMP (ci/build_openfhe.sh)
+environment = { OPENFHE_PREFIX = "$HOME/openfhe", CMAKE_PREFIX_PATH = "$HOME/openfhe", MACOSX_DEPLOYMENT_TARGET = "11.0" }
 repair-wheel-command = "DYLD_LIBRARY_PATH=$HOME/openfhe/lib delocate-wheel --require-archs {delocate_archs} -w {dest_dir} -v {wheel}"
