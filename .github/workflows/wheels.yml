@@ -149,7 +149,7 @@ jobs:
         run: |
           . ./versions.env
           python -m pip install scikit-learn
-          python -m pip install --no-deps "https://github.com/ckksml/ckksml/archive/${CKKSML_REF}.zip"
+          python -m pip install --no-deps "https://github.com/kanokobo/ckksml/archive/${CKKSML_REF}.zip"
           python ci/check_ckksml.py
 
   clean-windows:
@@ -184,7 +184,7 @@ jobs:
         run: |
           . ./versions.env
           python -m pip install scikit-learn
-          python -m pip install --no-deps "https://github.com/ckksml/ckksml/archive/${CKKSML_REF}.zip"
+          python -m pip install --no-deps "https://github.com/kanokobo/ckksml/archive/${CKKSML_REF}.zip"
           cp ci/check_ckksml.py "$RUNNER_TEMP" && cd "$RUNNER_TEMP" && python check_ckksml.py
 
   clean-macos:
@@ -215,7 +215,7 @@ jobs:
         run: |
           . ./versions.env
           python -m pip install scikit-learn
-          python -m pip install --no-deps "https://github.com/ckksml/ckksml/archive/${CKKSML_REF}.zip"
+          python -m pip install --no-deps "https://github.com/kanokobo/ckksml/archive/${CKKSML_REF}.zip"
           python ci/check_ckksml.py
 
   clean-macos-arm64:
@@ -246,7 +246,7 @@ jobs:
         run: |
           . ./versions.env
           python -m pip install scikit-learn
-          python -m pip install --no-deps "https://github.com/ckksml/ckksml/archive/${CKKSML_REF}.zip"
+          python -m pip install --no-deps "https://github.com/kanokobo/ckksml/archive/${CKKSML_REF}.zip"
           python ci/check_ckksml.py
       - name: PyTorch in the same process
         run: |

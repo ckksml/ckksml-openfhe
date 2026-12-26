@@ -3,7 +3,7 @@
 [OpenFHE](https://github.com/openfheorg/openfhe-development) for Python, through its bindings
 [openfhe-python](https://github.com/openfheorg/openfhe-python), installed with pip on Linux, Windows and macOS.
 
-It was first made for [ckksml](https://github.com/ckksml/ckksml), but it does not depend on it and can be used in any
+It was first made for [ckksml](https://github.com/kanokobo/ckksml), but it does not depend on it and can be used in any
 project. It is not an official OpenFHE package.
 
 The `openfhe` package on PyPI is built for Linux x86-64 only, on specific Ubuntu releases. This repository

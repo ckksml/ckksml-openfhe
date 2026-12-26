@@ -31,7 +31,7 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/ckksml/any-openfhe"
+Homepage = "https://github.com/kanokobo/any-openfhe"
 OpenFHE = "https://github.com/openfheorg/openfhe-development"
 "OpenFHE Python" = "https://github.com/openfheorg/openfhe-python"
 
