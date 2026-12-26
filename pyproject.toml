@@ -5,7 +5,7 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "ckksml-openfhe"
 version = "1.6.2.0"
-description = "The OpenFHE Python bindings as portable wheels for Linux and macOS, used by ckksml"
+description = "The OpenFHE Python bindings as portable wheels for Linux, Windows and macOS, used by ckksml"
 readme = "README.md"
 license = "BSD-2-Clause"
 license-files = ["LICENSE", "licenses/*"]
@@ -19,6 +19,7 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: POSIX :: Linux",
     "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
     "Programming Language :: C++",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
