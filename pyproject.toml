@@ -5,9 +5,12 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "ckksml-openfhe"
 version = "1.6.2.0"
-description = "The OpenFHE Python bindings as portable wheels for Linux and macOS, used by ckksml"
+description = "The OpenFHE Python bindings as portable wheels for Linux, Windows and macOS, used by ckksml"
 readme = "README.md"
-license = "BSD-2-Clause"
+# the bindings and OpenFHE (BSD-2-Clause), cereal and pybind11 (BSD-3-Clause), and the runtime libraries each wheel
+# carries: libgomp, libgcc and libstdc++ (GPL with the GCC exception), libomp (Apache with the LLVM exception),
+# winpthreads (MIT)
+license = "BSD-2-Clause AND BSD-3-Clause AND GPL-3.0-or-later WITH GCC-exception-3.1 AND Apache-2.0 WITH LLVM-exception AND MIT"
 license-files = ["LICENSE", "licenses/*"]
 authors = [{ name = "Bryan Kano Ferreira" }]
 requires-python = ">=3.12"
@@ -19,6 +22,7 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: POSIX :: Linux",
     "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
     "Programming Language :: C++",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",

@@ -13,6 +13,9 @@ rm -rf "$src" && mkdir -p "$src"
 git clone --quiet --depth 1 --branch "$OPENFHE_DEVELOPMENT_TAG" \
   https://github.com/openfheorg/openfhe-development.git "$src/openfhe-development"
 git -C "$src/openfhe-development" submodule update --quiet --init --depth 1 third-party/cereal
+for patch in "$PWD"/patches/*.patch; do  # see patches/README.md
+  git -C "$src/openfhe-development" apply --verbose "$patch"
+done
 git clone --quiet --depth 1 --branch "$OPENFHE_PYTHON_TAG" \
   https://github.com/openfheorg/openfhe-python.git "$src/openfhe-python"
 
