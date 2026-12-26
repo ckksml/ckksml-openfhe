@@ -1,7 +1,10 @@
-# ckksml-openfhe
+# any-openfhe
 
-Portable wheels of the [OpenFHE](https://github.com/openfheorg/openfhe-development) Python bindings
-([openfhe-python](https://github.com/openfheorg/openfhe-python)), built for [ckksml](https://github.com/ckksml/ckksml).
+[OpenFHE](https://github.com/openfheorg/openfhe-development) for Python, through its bindings
+[openfhe-python](https://github.com/openfheorg/openfhe-python), installed with pip on Linux, Windows and macOS.
+
+It was first made for [ckksml](https://github.com/ckksml/ckksml), but it does not depend on it and can be used in any
+project. It is not an official OpenFHE package.
 
 The `openfhe` package on PyPI is built for Linux x86-64 only, on specific Ubuntu releases. This repository
 compiles the same upstream sources into standard wheels for more systems:
@@ -20,8 +23,7 @@ need nothing else installed.
 
 ## Why this package exists
 
-We made it for the ckksml project, so that ckksml runs on more platforms without waiting for the official packages
-to cover them. It does not depend on ckksml, so it may be useful to you too:
+ckksml had to run on platforms that the official packages do not cover yet. The same wheels are useful elsewhere:
 
 - **OpenFHE in Python on Windows, without WSL**, or on Linux ARM64 and Intel Macs, without compiling anything.
 - **Python 3.14**, or a Linux distribution other than the Ubuntu releases the official wheels target.
@@ -44,15 +46,15 @@ and credit them, and report problems of these wheels here rather than to them.
 ## Installation
 
 ```bash
-pip install ckksml-openfhe
+pip install any-openfhe
 ```
 
 The first release on PyPI is in preparation; until then this command does not find the package.
 
-The module is `ckksml_openfhe`, with the same API as `openfhe`:
+The module is `any_openfhe`, with the same API as `openfhe`:
 
 ```python
-import ckksml_openfhe as openfhe
+import any_openfhe as openfhe
 
 params = openfhe.CCParamsCKKSRNS()
 params.SetMultiplicativeDepth(2)
@@ -67,7 +69,7 @@ their own OpenMP runtime there, and one more in the same process makes PyTorch c
 
 ## Versions
 
-The package version is the openfhe-python release it contains: `ckksml-openfhe 1.6.2.0` is openfhe-python
+The package version is the openfhe-python release it contains: `any-openfhe 1.6.2.0` is openfhe-python
 1.6.2.0 on OpenFHE 1.6.2. A rebuild of the same release, for example on a newer OpenFHE, gets a `.postN` suffix. The pinned releases are in
 [versions.env](versions.env).
 

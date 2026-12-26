@@ -3,9 +3,9 @@ requires = ["scikit-build-core>=0.11", "pybind11>=2.13"]
 build-backend = "scikit_build_core.build"
 
 [project]
-name = "ckksml-openfhe"
+name = "any-openfhe"
 version = "1.6.2.0"
-description = "The OpenFHE Python bindings as portable wheels for Linux, Windows and macOS, used by ckksml"
+description = "OpenFHE for Python on Linux, Windows and macOS (not an official OpenFHE package)"
 readme = "README.md"
 # the bindings and OpenFHE (BSD-2-Clause), cereal and pybind11 (BSD-3-Clause), and the runtime libraries each wheel
 # carries: libgomp, libgcc and libstdc++ (GPL with the GCC exception), winpthreads (MIT)
@@ -31,15 +31,14 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://ckksml.org"
-Source = "https://github.com/ckksml/ckksml-openfhe"
+Homepage = "https://github.com/ckksml/any-openfhe"
 OpenFHE = "https://github.com/openfheorg/openfhe-development"
 "OpenFHE Python" = "https://github.com/openfheorg/openfhe-python"
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"
 cmake.build-type = "Release"
-wheel.packages = ["src/ckksml_openfhe"]
+wheel.packages = ["src/any_openfhe"]
 sdist.exclude = ["build-src"]
 
 [tool.cibuildwheel]

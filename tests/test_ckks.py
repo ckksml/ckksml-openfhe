@@ -2,7 +2,7 @@
 
 import numpy as np
 
-import ckksml_openfhe as fhe
+import any_openfhe as fhe
 
 
 def _context(depth=2):
