@@ -17,7 +17,8 @@ def _context(depth=2):
 
 
 def test_version_matches_the_pin():
-    pins = dict(line.strip().split("=", 1) for line in open(_versions()) if line.startswith("OPENFHE_"))
+    lines = _versions().read_text(encoding="utf-8").splitlines()
+    pins = dict(line.split("=", 1) for line in lines if line.startswith("OPENFHE_"))
     assert fhe.__version__ == pins["OPENFHE_PYTHON_TAG"].lstrip("v")
 
 

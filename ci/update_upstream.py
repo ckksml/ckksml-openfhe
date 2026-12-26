@@ -1,9 +1,9 @@
 """Checks for new OpenFHE releases and moves the pins to them.
 
 Reads the latest releases of openfhe-development and openfhe-python from the GitHub API. If either is newer than
-versions.env, rewrites versions.env and the package version in pyproject.toml, and prints the new
-openfhe-python tag (nothing when the pins are current). The upstream workflow then opens a pull request, whose CI
-builds and tests every wheel.
+versions.env, rewrites versions.env and the package version in pyproject.toml (the openfhe-python version; .postN
+when only OpenFHE changed), and prints the new package version (nothing when the pins are current). The upstream
+workflow then builds and tests every wheel on a branch.
 """
 
 import json
@@ -30,6 +30,11 @@ def key(tag: str) -> tuple[int, ...]:
     return tuple(int(part) for part in re.findall(r"\d+", tag))
 
 
+def next_version(current: str, openfhe_python: str) -> str:
+    base, _, post = current.partition(".post")
+    return openfhe_python if base != openfhe_python else f"{openfhe_python}.post{int(post or 0) + 1}"
+
+
 def main() -> None:
     env = ROOT / "versions.env"
     text = env.read_text(encoding="utf-8")
@@ -45,11 +50,12 @@ def main() -> None:
         return
     env.write_text(text, encoding="utf-8", newline="\n")
     pyproject = ROOT / "pyproject.toml"
-    version = pins["OPENFHE_PYTHON_TAG"].lstrip("v")
-    pyproject.write_text(re.sub(r'^version = "[^"]+"$', f'version = "{version}"',
-                                pyproject.read_text(encoding="utf-8"), count=1, flags=re.MULTILINE),
+    project = pyproject.read_text(encoding="utf-8")
+    current = re.search(r'^version = "([^"]+)"$', project, flags=re.MULTILINE).group(1)
+    version = next_version(current, pins["OPENFHE_PYTHON_TAG"].lstrip("v"))
+    pyproject.write_text(project.replace(f'version = "{current}"', f'version = "{version}"', 1),
                          encoding="utf-8", newline="\n")
-    print(pins["OPENFHE_PYTHON_TAG"])
+    print(version)
 
 
 if __name__ == "__main__":

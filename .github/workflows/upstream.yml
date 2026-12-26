@@ -1,5 +1,6 @@
-# Every Monday, checks for new OpenFHE releases. If there is one, opens a pull request that moves the pins in
-# versions.env, and starts the wheels workflow on it, which builds and tests every platform.
+# Every Monday, checks for new releases of OpenFHE and openfhe-python. If there is one, pushes a branch that moves the pins in
+# versions.env, starts the wheels workflow on it, which builds and tests every platform, and opens an issue with the
+# links. Merging stays a decision of the maintainers. (Workflows may not open pull requests in this organization.)
 name: upstream
 
 on:
@@ -9,7 +10,7 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
+  issues: write
   actions: write
 
 jobs:
@@ -23,22 +24,26 @@ jobs:
       - id: update
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: echo "tag=$(python ci/update_upstream.py)" >> "$GITHUB_OUTPUT"
-      - if: steps.update.outputs.tag != ''
+        run: |
+          version="$(python ci/update_upstream.py)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - if: steps.update.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.update.outputs.tag }}
+          VERSION: ${{ steps.update.outputs.version }}
         run: |
-          branch="upstream-${TAG}"
+          branch="upstream-${VERSION}"
           if git ls-remote --exit-code --heads origin "${branch}" >/dev/null; then
-            echo "A pull request for ${TAG} already exists"; exit 0
+            echo "The branch for ${VERSION} already exists"; exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "${branch}"
-          git commit -am "Build OpenFHE ${TAG}"
+          git commit -am "Build OpenFHE ${VERSION}"
           git push origin "${branch}"
-          gh pr create --base main --head "${branch}" --title "Build OpenFHE ${TAG}" \
-            --body "New OpenFHE release. The wheels workflow builds and tests every platform on this branch."
-          # pull requests opened with the workflow token do not trigger workflows; a dispatch does
+          # a push made with the workflow token does not trigger workflows; a dispatch does
           gh workflow run wheels.yml --ref "${branch}"
+          url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          gh issue create --title "New upstream release: ${VERSION}" --body "The branch \`${branch}\` moves the pins. \
+          Builds and tests of every platform: ${url}/actions?query=branch%3A${branch}. \
+          If they pass, open the pull request: ${url}/compare/main...${branch}?expand=1"
