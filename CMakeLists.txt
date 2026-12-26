@@ -1,8 +1,8 @@
 # Builds the openfhe-python extension module against the OpenFHE installation made by ci/build_openfhe.sh, and
-# installs it as ckksml_openfhe/openfhe.<ext>. The sources are those of openfhe-python at OPENFHE_PYTHON_TAG
-# (versions.env); only the package name differs, so the module loads as ckksml_openfhe.openfhe.
+# installs it as any_openfhe/openfhe.<ext>. The sources are those of openfhe-python at OPENFHE_PYTHON_TAG
+# (versions.env); only the package name differs, so the module loads as any_openfhe.openfhe.
 cmake_minimum_required(VERSION 3.16.3)
-project(ckksml_openfhe LANGUAGES CXX)
+project(any_openfhe LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -50,4 +50,4 @@ target_compile_definitions(openfhe PRIVATE OPENFHE_PYTHON_VERSION_STR="${OPENFHE
 # and rewrite the paths.
 set_target_properties(openfhe PROPERTIES BUILD_RPATH "${OpenFHE_LIBDIR}" INSTALL_RPATH "${OpenFHE_LIBDIR}")
 
-install(TARGETS openfhe LIBRARY DESTINATION ckksml_openfhe)
+install(TARGETS openfhe LIBRARY DESTINATION any_openfhe)
