@@ -21,7 +21,17 @@ need nothing else installed.
 ## Why this package exists
 
 We made it for the ckksml project, so that ckksml runs on more platforms without waiting for the official packages
-to cover them. If it is useful to you or your project, feel free to use it.
+to cover them. It does not depend on ckksml, so it may be useful to you too:
+
+- **OpenFHE in Python on Windows, without WSL**, or on Linux ARM64 and Intel Macs, without compiling anything.
+- **Python 3.14**, or a Linux distribution other than the Ubuntu releases the official wheels target.
+- **Teaching and workshops**: one `pip install` for a class with different computers.
+- **Continuous integration**: tests of an OpenFHE project on several systems, without building OpenFHE in each job.
+- **ARM servers and boards**, such as AWS Graviton or a 64-bit Raspberry Pi OS.
+- **Any OpenFHE scheme**: everything in openfhe-python is included, so BFV, BGV, FHEW and TFHE as well as CKKS.
+
+Feel free to use it in your project. If it helps you, please leave a star on this repository: it helps other people
+find it.
 
 It is not always identical to the official release. When something does not yet build or work on one of the platforms,
 we may patch it here first. These patches are ours, made ahead of the official releases, and are not official OpenFHE
