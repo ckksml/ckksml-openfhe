@@ -47,6 +47,8 @@ and credit them, and report problems of these wheels here rather than to them.
 pip install ckksml-openfhe
 ```
 
+The first release on PyPI is in preparation; until then this command does not find the package.
+
 The module is `ckksml_openfhe`, with the same API as `openfhe`:
 
 ```python
