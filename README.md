@@ -18,7 +18,8 @@ OpenFHE does not build with MSVC, the compiler of the official Windows Python, s
 with GCC's UCRT toolchain (MinGW-w64), which links to the same C runtime; the wheels carry the GCC runtime DLLs and
 need nothing else installed.
 
-This is not an official OpenFHE project. The code is OpenFHE's, unchanged; only the packaging is ours.
+This is not an official OpenFHE project. The code is OpenFHE's, with a compiler fix listed in
+[patches](patches); the packaging is ours.
 
 ## Installation
 
@@ -50,8 +51,8 @@ The package version is the openfhe-python release it contains: `ckksml-openfhe 1
 [.github/workflows/wheels.yml](.github/workflows/wheels.yml) uses [cibuildwheel](https://cibuildwheel.pypa.io):
 
 1. [ci/build_openfhe.sh](ci/build_openfhe.sh) compiles OpenFHE at the pinned release, with the few compiler fixes in
-   [patches](patches), once per platform: shared libraries, OpenMP on, and no machine-specific instructions (`WITH_NATIVEOPT=OFF`), so that the wheels run on
-   any processor of their architecture.
+   [patches](patches), once per platform: shared libraries, OpenMP on, and no machine-specific instructions
+   (`WITH_NATIVEOPT=OFF`), so that the wheels run on any processor of their architecture.
 2. [CMakeLists.txt](CMakeLists.txt) compiles the openfhe-python sources against it, once per Python version.
    On macOS, the OpenMP runtime (libomp) is compiled first from the LLVM release in versions.env, for the
    target architecture and macOS 11; both macOS wheels are built on an Intel Mac, the Apple silicon one by
@@ -59,12 +60,12 @@ The package version is the openfhe-python release it contains: `ckksml-openfhe 1
 3. auditwheel (Linux), delvewheel (Windows) and delocate (macOS) copy the OpenFHE, OpenMP and compiler runtime
    libraries into each wheel. On Windows, OpenFHE and the extension are compiled with MinGW-w64 in MSYS2.
 4. Each wheel is installed on a clean machine (Debian containers on Linux, a fresh runner without MSYS2 on
-   Windows, a fresh Intel runner on macOS), where the
-   [CKKS tests](tests) and an end-to-end run of ckksml with encrypted predictions must pass.
+   Windows, a fresh Intel Mac), where the [CKKS tests](tests) and an end-to-end run of ckksml with encrypted
+   predictions must pass.
 
-A version tag publishes the wheels only if every build and every test passed. The Apple silicon
-wheels are tested on an Apple silicon runner when the repository variable `MACOS_ARM64_TESTS` is `true`, and only
-tested wheels are published: until then a release leaves them out.
+A version tag publishes the wheels only if every build and every test passed. The Apple silicon wheels are tested on
+an Apple silicon runner when the repository variable `MACOS_ARM64_TESTS` is `true`, and only tested wheels are
+published: until then a release leaves them out.
 [.github/workflows/upstream.yml](.github/workflows/upstream.yml) checks for new OpenFHE releases every week and
 opens a pull request that builds and tests them.
 

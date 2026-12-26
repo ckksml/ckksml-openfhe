@@ -62,8 +62,7 @@ cmake -S "$src/openfhe-development" -B "$src/openfhe-build" "${extra[@]}" \
   [ -f "$log" ] && grep -n -B3 -A40 -i "openmp" "$log" | tail -200
   exit 1
 }
-keep=(); if [ "$(uname)" = "Darwin" ]; then keep=(-- -k); fi
-cmake --build "$src/openfhe-build" --parallel "$jobs" "${keep[@]}"
+cmake --build "$src/openfhe-build" --parallel "$jobs"
 cmake --install "$src/openfhe-build"
 echo "OpenFHE $OPENFHE_DEVELOPMENT_TAG installed in $prefix"
 ls "$prefix/lib"
