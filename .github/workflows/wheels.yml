@@ -1,5 +1,5 @@
-# Builds the wheels on every platform, installs each one on a clean machine, runs the CKKS tests and ckksml end to
-# end, and on a version tag publishes them (GitHub release; PyPI when the repository variable PUBLISH_TO_PYPI is
+# Builds the wheels on every platform, installs each one on a clean machine, runs the tests of every scheme and ckksml
+# end to end, and on a version tag publishes them (GitHub release; PyPI when the repository variable PUBLISH_TO_PYPI is
 # "true"). Nothing is published unless every build and every test passes.
 #
 # Both macOS wheels are built on an Intel Mac: the Intel wheel natively, the Apple silicon one by cross-compilation.
@@ -142,7 +142,7 @@ jobs:
         run: |
           python -m pip install numpy pytest
           python -m pip install --no-index --find-links dist any-openfhe
-      - name: CKKS tests
+      - name: Tests of every scheme
         run: python -m pytest -q tests
       - name: ckksml end to end
         # without its dependencies, so that the official openfhe package is not pulled in
@@ -177,7 +177,7 @@ jobs:
         run: |
           python -m pip install numpy pytest
           python -m pip install --no-index --find-links dist any-openfhe
-      - name: CKKS tests
+      - name: Tests of every scheme
         # run outside the checkout, so that the installed package is the one imported
         run: cp -r tests versions.env "$RUNNER_TEMP" && cd "$RUNNER_TEMP" && python -m pytest -q tests
       - name: ckksml end to end
@@ -209,7 +209,7 @@ jobs:
         run: |
           python -m pip install numpy pytest
           python -m pip install --no-index --find-links dist any-openfhe
-      - name: CKKS tests
+      - name: Tests of every scheme
         run: python -m pytest -q tests
       - name: ckksml end to end
         run: |
@@ -240,7 +240,7 @@ jobs:
         run: |
           python -m pip install numpy pytest
           python -m pip install --no-index --find-links dist any-openfhe
-      - name: CKKS tests
+      - name: Tests of every scheme
         run: python -m pytest -q tests
       - name: ckksml end to end
         run: |
