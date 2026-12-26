@@ -24,8 +24,9 @@ We made it for the ckksml project, so that ckksml runs on more platforms without
 to cover them. If it is useful to you or your project, feel free to use it.
 
 It is not always identical to the official release. When something does not yet build or work on one of the platforms,
-we may patch it here first; every change is listed in [patches](patches). We follow the official releases: a weekly
-check looks for a new one, which we then build, test and adopt, dropping the patches it makes unnecessary.
+we may patch it here first. These patches are ours, made ahead of the official releases, and are not official OpenFHE
+patches; each one is listed, with its reason, in [patches](patches). We follow the official releases: a weekly check
+looks for a new one, which we then build, test and adopt, dropping the patches it makes unnecessary.
 
 This is not an official OpenFHE project. OpenFHE and its Python bindings are the work of their authors: please cite
 and credit them, and report problems of these wheels here rather than to them.
