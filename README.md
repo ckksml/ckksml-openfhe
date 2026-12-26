@@ -1,5 +1,6 @@
 # any-openfhe
 
+[![PyPI version](https://img.shields.io/pypi/v/any-openfhe)](https://pypi.org/project/any-openfhe/)
 [![Wheels](https://github.com/kanokobo/any-openfhe/actions/workflows/wheels.yml/badge.svg?branch=main&event=push)](https://github.com/kanokobo/any-openfhe/actions/workflows/wheels.yml?query=branch%3Amain)
 [![OpenFHE version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fkanokobo%2Fany-openfhe%2Fmain%2Fversions.env&search=OPENFHE_DEVELOPMENT_TAG%3Dv%28.%2B%29&replace=%241&label=OpenFHE&color=blue)](https://github.com/openfheorg/openfhe-development/releases)
 [![Python 3.12 | 3.13 | 3.14](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-blue)](https://github.com/kanokobo/any-openfhe#readme)
