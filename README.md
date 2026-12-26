@@ -1,9 +1,15 @@
 # any-openfhe
 
+[![Wheels](https://github.com/kanokobo/any-openfhe/actions/workflows/wheels.yml/badge.svg?branch=main&event=push)](https://github.com/kanokobo/any-openfhe/actions/workflows/wheels.yml?query=branch%3Amain)
+[![OpenFHE version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fkanokobo%2Fany-openfhe%2Fmain%2Fversions.env&search=OPENFHE_DEVELOPMENT_TAG%3Dv%28.%2B%29&replace=%241&label=OpenFHE&color=blue)](https://github.com/openfheorg/openfhe-development/releases)
+[![Python 3.12 | 3.13 | 3.14](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-blue)](https://github.com/kanokobo/any-openfhe#readme)
+[![Platforms: Linux | Windows | macOS](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-blue)](https://github.com/kanokobo/any-openfhe#readme)
+[![License: BSD-2-Clause](https://img.shields.io/badge/license-BSD--2--Clause-blue)](https://github.com/kanokobo/any-openfhe/blob/main/LICENSE)
+
 [OpenFHE](https://github.com/openfheorg/openfhe-development) for Python, through its bindings
 [openfhe-python](https://github.com/openfheorg/openfhe-python), installed with pip on Linux, Windows and macOS.
 
-It was first made for [ckksml](https://github.com/ckksml/ckksml), but it does not depend on it and can be used in any
+It was first made for [ckksml](https://github.com/kanokobo/ckksml), but it does not depend on it and can be used in any
 project. It is not an official OpenFHE package.
 
 The `openfhe` package on PyPI is built for Linux x86-64 only, on specific Ubuntu releases. This repository
