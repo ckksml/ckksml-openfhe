@@ -13,6 +13,9 @@ rm -rf "$src" && mkdir -p "$src"
 git clone --quiet --depth 1 --branch "$OPENFHE_DEVELOPMENT_TAG" \
   https://github.com/openfheorg/openfhe-development.git "$src/openfhe-development"
 git -C "$src/openfhe-development" submodule update --quiet --init --depth 1 third-party/cereal
+for patch in "$PWD"/patches/*.patch; do  # see patches/README.md
+  git -C "$src/openfhe-development" apply --verbose "$patch"
+done
 git clone --quiet --depth 1 --branch "$OPENFHE_PYTHON_TAG" \
   https://github.com/openfheorg/openfhe-python.git "$src/openfhe-python"
 
@@ -59,7 +62,8 @@ cmake -S "$src/openfhe-development" -B "$src/openfhe-build" "${extra[@]}" \
   [ -f "$log" ] && grep -n -B3 -A40 -i "openmp" "$log" | tail -200
   exit 1
 }
-cmake --build "$src/openfhe-build" --parallel "$jobs"
+keep=(); if [ "$(uname)" = "Darwin" ]; then keep=(-- -k); fi
+cmake --build "$src/openfhe-build" --parallel "$jobs" "${keep[@]}"
 cmake --install "$src/openfhe-build"
 echo "OpenFHE $OPENFHE_DEVELOPMENT_TAG installed in $prefix"
 ls "$prefix/lib"

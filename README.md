@@ -49,8 +49,8 @@ The package version is the openfhe-python release it contains: `ckksml-openfhe 1
 
 [.github/workflows/wheels.yml](.github/workflows/wheels.yml) uses [cibuildwheel](https://cibuildwheel.pypa.io):
 
-1. [ci/build_openfhe.sh](ci/build_openfhe.sh) compiles OpenFHE at the pinned release, once per platform: shared
-   libraries, OpenMP on, and no machine-specific instructions (`WITH_NATIVEOPT=OFF`), so that the wheels run on
+1. [ci/build_openfhe.sh](ci/build_openfhe.sh) compiles OpenFHE at the pinned release, with the few compiler fixes in
+   [patches](patches), once per platform: shared libraries, OpenMP on, and no machine-specific instructions (`WITH_NATIVEOPT=OFF`), so that the wheels run on
    any processor of their architecture.
 2. [CMakeLists.txt](CMakeLists.txt) compiles the openfhe-python sources against it, once per Python version.
    On macOS, the OpenMP runtime (libomp) is compiled first from the LLVM release in versions.env, for the
