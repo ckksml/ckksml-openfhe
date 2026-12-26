@@ -40,8 +40,8 @@ we may patch it here first. These patches are ours, made ahead of the official r
 patches; each one is listed, with its reason, in [patches](patches). We follow the official releases: a weekly check
 looks for a new one, which we then build, test and adopt, dropping the patches it makes unnecessary.
 
-This is not an official OpenFHE project. OpenFHE and its Python bindings are the work of their authors: please cite
-and credit them, and report problems of these wheels here rather than to them.
+OpenFHE and its Python bindings are the work of their authors: please cite and credit them, and report problems of
+these wheels here rather than to them.
 
 ## Installation
 
@@ -69,9 +69,9 @@ their own OpenMP runtime there, and one more in the same process makes PyTorch c
 
 ## Versions
 
-The package version is the openfhe-python release it contains: `any-openfhe 1.6.2.0` is openfhe-python
-1.6.2.0 on OpenFHE 1.6.2. A rebuild of the same release, for example on a newer OpenFHE, gets a `.postN` suffix. The pinned releases are in
-[versions.env](versions.env).
+The package version is the openfhe-python release it contains: `any-openfhe 1.6.2.0` is openfhe-python 1.6.2.0 on
+OpenFHE 1.6.2. A rebuild of the same release, for example on a newer OpenFHE, gets a `.postN` suffix. The pinned
+releases are in [versions.env](versions.env).
 
 ## How the wheels are built
 
@@ -85,8 +85,8 @@ The package version is the openfhe-python release it contains: `any-openfhe 1.6.
 3. auditwheel (Linux), delvewheel (Windows) and delocate (macOS) copy the OpenFHE, OpenMP and compiler runtime
    libraries into each wheel. On Windows, OpenFHE and the extension are compiled with MinGW-w64 in MSYS2.
 4. Each wheel is installed on a clean machine (Debian containers on Linux, a fresh runner without MSYS2 on
-   Windows, fresh Intel and Apple silicon Macs), where the [CKKS tests](tests) and an end-to-end run of ckksml with encrypted
-   predictions must pass.
+   Windows, fresh Intel and Apple silicon Macs), where the [tests of every scheme](tests) (CKKS, BFV, BGV, FHEW and
+   TFHE) and encrypted predictions with ckksml must pass.
 
 A version tag publishes the wheels only if every build and every test passed.
 [.github/workflows/upstream.yml](.github/workflows/upstream.yml) checks for new OpenFHE releases every week, and
@@ -107,5 +107,6 @@ pytest tests
 
 The packaging in this repository is under the [BSD 2-Clause License](LICENSE). The wheels contain OpenFHE and
 openfhe-python (BSD 2-Clause), cereal and pybind11 (BSD 3-Clause), on Linux and Windows the OpenMP runtime
-(libgomp, under the GPL 3 with the GCC Runtime Library Exception) and, on Windows, the GCC runtime (libgcc, libstdc++, under the same exception) and winpthreads (MIT). Their license texts
-are in [licenses](licenses) and inside each wheel.
+(libgomp, under the GPL 3 with the GCC Runtime Library Exception) and, on Windows, the GCC runtime (libgcc and
+libstdc++, under the same exception) and winpthreads (MIT). Their license texts are in [licenses](licenses) and inside
+each wheel.
